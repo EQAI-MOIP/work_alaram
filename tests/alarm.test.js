@@ -182,3 +182,17 @@ test('office closed during ringing does not auto-respawn; manual notification op
   await e.command('openAlarm'); assert.equal(e.popups().length,1); assert.equal(e.state.created,2);
   await e.command('acknowledge'); e.clean();
 });
+
+test('stale stop and acknowledgment cannot clear a different timer', async () => {
+  const e = environment();
+  await e.boot();
+  const { state: timer } = await e.command('start', { seconds: 3300 });
+  const previous = { startedAt: timer.startedAt - 1 };
+  assert.equal((await e.command('cancel', previous)).state.phase, 'running');
+  assert.equal((await e.command('acknowledge', { startedAt: timer.startedAt })).state.phase, 'running');
+  e.expire();
+  assert.equal((await e.status()).phase, 'ringing');
+  assert.equal((await e.command('acknowledge', previous)).state.phase, 'ringing');
+  assert.equal((await e.command('acknowledge', { startedAt: timer.startedAt })).state.phase, 'idle');
+  e.clean();
+});
