@@ -12,14 +12,15 @@ function event() {
   return { addListener(fn) { listeners.push(fn); }, emit(...args) { return listeners.map(fn => fn(...args)); }, clear() { listeners.length = 0; } };
 }
 function environment() {
-  const state = { session: {}, local: {}, alarms: new Map(), windows: new Map([[1, {id: 1, type:'normal'}]]), audio: false, badge: '', nextId: 2, created: 0, notified: 0, notification: false, focused: 0, failSchedule: false };
+  const state = { session: {}, local: {}, alarms: new Map(), windows: new Map([[1, {id: 1, type:'normal'}]]), audio: false, badge: '', nextId: 2, created: 0, notified: 0, notification: false, toolbarOpen: false, focused: 0, failSchedule: false };
   const ev = { message: event(), alarm: event(), clicked: event(), button: event(), removed: event(), startup: event(), installed: event() };
-  const storage = name => ({ async get(key) { return { [key]: clone(state[name][key]) }; }, async set(value) { Object.assign(state[name], clone(value)); }, async remove(key) { delete state[name][key]; } });
+  const storage = name => ({ async get(key) { return { [key]: clone(state[name][key]) }; }, async set(value) { Object.assign(state[name], clone(value)); }, async remove(keys) { for (const key of [keys].flat()) delete state[name][key]; } });
   const chrome = {
     storage: { session: storage('session'), local: storage('local') },
     runtime: { id:'mock', getURL: path => EXT_URL+path, onMessage:ev.message, onStartup:ev.startup, onInstalled:ev.installed,
       async getContexts(filter) {
         const contexts = [...state.windows.values()].filter(w=>w.url).map(w=>({contextType:'TAB',documentUrl:w.url,windowId:w.id}));
+        if (state.toolbarOpen) contexts.push({contextType:'POPUP',documentUrl:EXT_URL+'index.html',windowId:1});
         if (state.audio) contexts.push({contextType:'OFFSCREEN_DOCUMENT',documentUrl:EXT_URL+'offscreen.html',windowId:-1});
         return contexts.filter(c=>(!filter.contextTypes || filter.contextTypes.includes(c.contextType)) && (!filter.documentUrls || filter.documentUrls.includes(c.documentUrl)));
       }, async sendMessage(msg) { assert.equal(msg.target,'audio'); return {playing:true}; } },
@@ -65,11 +66,13 @@ test('session lifecycle and warning window regression scenarios', async t => {
   await t.test('startup discards old v1.0 local timer and persisted alarm, closes old warning',async()=>{
     const e=environment();
     e.state.local.timer={phase:'ringing',deadline:Date.now()-86400000};
+    e.state.local.calmScene=true; e.state.local.selectedMinutes=58;
     e.state.local.unrelated='preserve'; e.state.alarms.set('watchdog',{}); e.state.audio=true; e.state.notification=true;
     e.state.windows.set(50,{id:50,type:'popup',url:WARNING});
     e.state.windows.set(51,{id:51,type:'popup',url:'https://example.org/'});
     assert.equal((await e.boot()).phase,'idle'); e.clean();
-    assert.equal(e.state.local.timer,undefined); assert.equal(e.state.local.unrelated,'preserve'); assert.ok(e.state.windows.has(51)); assert.equal(e.state.created,0);
+    assert.equal(e.state.local.timer,undefined); assert.equal(e.state.local.calmScene,undefined);
+    assert.equal(e.state.local.selectedMinutes,58); assert.equal(e.state.local.unrelated,'preserve'); assert.ok(e.state.windows.has(51)); assert.equal(e.state.created,0);
   });
   await t.test('55 and 58 minute start, duplicate start rejected, cancel and rollback',async()=>{
     const e=environment(); await e.boot();
@@ -194,5 +197,44 @@ test('stale stop and acknowledgment cannot clear a different timer', async () =>
   assert.equal((await e.status()).phase, 'ringing');
   assert.equal((await e.command('acknowledge', previous)).state.phase, 'ringing');
   assert.equal((await e.command('acknowledge', { startedAt: timer.startedAt })).state.phase, 'idle');
+  e.clean();
+});
+
+test('toolbar popup displays ringing without losing focus, then allows one warning window', async () => {
+  for (const withDesk of [false, true]) {
+    const e = environment();
+    await e.boot();
+    if (withDesk) await e.command('openOffice');
+    const { state: timer } = await e.command('start', { seconds: 5 });
+    e.state.toolbarOpen = true;
+    e.expire();
+    assert.equal((await e.status()).phase, 'ringing');
+    assert.equal((await e.boot()).phase, 'ringing');
+    assert.equal(e.popups().length, 0);
+    assert.equal(e.state.focused, 0);
+    assert.equal(e.state.audio, true);
+    assert.equal(e.state.notified, 1);
+    e.state.toolbarOpen = false;
+    await e.command('audioPulse');
+    await e.status();
+    assert.equal(e.state.created, 1);
+    assert.equal(e.popups().length, withDesk ? 0 : 1);
+    assert.equal(e.state.focused, withDesk ? 1 : 0);
+    await e.command('acknowledge', { startedAt: timer.startedAt });
+    e.clean();
+  }
+});
+
+test('STOP in the toolbar clears the alarm before a warning window opens', async () => {
+  const e = environment();
+  await e.boot();
+  const { state: timer } = await e.command('start', { seconds: 5 });
+  e.state.toolbarOpen = true;
+  e.state.session.timer.deadline = Date.now() - 1000;
+  assert.equal((await e.status()).phase, 'ringing');
+  await e.command('acknowledge', { startedAt: timer.startedAt });
+  e.state.toolbarOpen = false;
+  await e.command('audioPulse');
+  assert.equal(e.state.created, 0);
   e.clean();
 });

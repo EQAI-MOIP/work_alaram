@@ -66,7 +66,7 @@ test('all control and scene WebP references exist in the bundle', () => {
   for (const name of ['book-stack', 'coffee-mug', 'desk-lamp', 'heart', 'paper-stack', 'pencil', 'plant', 'sparkles']) {
     files.push(`assets/props/${name}.webp`);
   }
-  assert.equal(new Set(files).size, 18);
+  assert.equal(new Set(files).size, 16);
   for (const path of new Set(files)) {
     const image = readFileSync(new URL(`../${path}`, import.meta.url));
     assert.equal(image.subarray(0, 4).toString(), 'RIFF', path);

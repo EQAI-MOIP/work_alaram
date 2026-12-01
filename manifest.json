@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "근무확인 대소동 · QURI",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "6명의 캐릭터가 살아 움직이는 오프라인 근무 확인 카운트다운과 반복 알람",
   "permissions": [
     "alarms",

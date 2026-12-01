@@ -4,6 +4,7 @@ const IDLE = { phase: 'idle' };
 const NOTICE = 'work-alarm';
 const DEADLINE = 'deadline';
 const WATCHDOG = 'watchdog';
+const POPUP_URL = chrome.runtime.getURL('index.html');
 const WARNING_URL = chrome.runtime.getURL('index.html?alarm=1');
 const OFFICE_URL = chrome.runtime.getURL('index.html?office=1');
 let queue = Promise.resolve();
@@ -110,16 +111,21 @@ async function openOffice() {
   if (!(await hasBrowserWindow())) await closeOfficeWindows();
   return await sync();
 }
-async function showWindow(timer, focus = true) {
+async function showWindow(timer, requested) {
   // Do not open or refocus a warning during shutdown. Reuse the office if it
   // already exists, so the same characters become the alarm rather than
   // opening a second window.
   if (!(await hasBrowserWindow())) return null;
   const windows = await warningWindows(timer);
+  // A focused window would dismiss Chrome's toolbar popup. While it can
+  // display STOP, defer the automatic window until the next alarm check.
+  if (!requested && (await chrome.runtime.getContexts({
+    contextTypes: ['POPUP'], documentUrls: [POPUP_URL]
+  })).length) return null;
   const existing = windows.find(win => win.id === timer.warningWindowId) || windows[0];
   if (existing) {
     await Promise.allSettled(windows.filter(win => win.id !== existing.id).map(win => chrome.windows.remove(win.id)));
-    if (focus) await chrome.windows.update(existing.id, { focused: true, state: 'maximized' });
+    await chrome.windows.update(existing.id, { focused: true, state: 'maximized' });
     return { id: existing.id, office: false };
   }
   const officeId = await focusOffice({ maximize: true });
@@ -131,7 +137,7 @@ async function showWindow(timer, focus = true) {
 async function notify() {
   await chrome.notifications.create(NOTICE, {
     type: 'basic', iconUrl: 'icons/alarm128.png', title: '시간 종료 · 근무 확인 필요',
-    message: '얼릉 근무 확인해! 경고 창의 «근무 확인 완료 · 알람 끄기»를 눌러 주세요.',
+    message: '얼릉 근무 확인해! 알람 화면 가운데의 STOP을 눌러 주세요.',
     priority: 2, requireInteraction: true, buttons: [{ title: '경고 창 열기' }]
   });
 }
@@ -141,7 +147,7 @@ async function ring(timer, { focus = false } = {}) {
   // do not recreate notifications or focus/stack new windows.
   const show = focus || !timer.windowShown;
   const notification = !timer.notificationShown;
-  if (show) tasks.push(showWindow(timer));
+  if (show) tasks.push(showWindow(timer, focus));
   if (notification) tasks.push(notify());
   const results = await Promise.allSettled(tasks);
   results.forEach(r => { if (r.status === 'rejected') console.error('Alarm channel failed:', r.reason); });
@@ -208,7 +214,7 @@ async function handle(message) {
     case 'cancel': {
       const state = await sync();
       if (message.startedAt !== undefined && state.startedAt !== message.startedAt) return state;
-      if (state.phase === 'ringing') throw new Error('종료된 알람은 근무 확인 버튼으로 꺼 주세요.');
+      if (state.phase === 'ringing') throw new Error('울리는 알람은 STOP 버튼으로 꺼 주세요.');
       await reset(state); return IDLE;
     }
     case 'acknowledge': {
@@ -246,8 +252,8 @@ chrome.windows.onRemoved.addListener(windowId => {
   });
 });
 async function restore() {
-  // v1.0 persisted the timer in local storage. Never migrate it to this session.
-  await chrome.storage.local.remove('timer');
+  // Remove obsolete local data while preserving the selected duration.
+  await chrome.storage.local.remove(['timer', 'calmScene']);
   const timer = await sync();
   if (timer.phase === 'idle') await reset(timer);
   else await ensureSchedules(timer);

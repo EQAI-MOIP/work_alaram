@@ -40,7 +40,7 @@
         <div class="zero" aria-hidden="true">00:00</div>
         <h2 id="warning-title">근무 확인 시간이에요!</h2>
         <p>실제 업무 시스템에서 근무를 확인해 주세요.</p>
-        <button id="acknowledge" class="acknowledge" type="button"><img src="assets/controls/confirm.webp" alt="" width="40" height="40">근무 확인 후 알람 끄기</button>
+        <button id="acknowledge" class="acknowledge" type="button" aria-label="STOP · 알람 끄기">STOP</button>
       </section>
       <div class="utility-actions" id="tools">
         <button id="open-office" class="office-button" type="button"><img src="assets/controls/office-window.webp" alt="" width="26" height="26">탁상시계 모드</button>
@@ -52,9 +52,7 @@
           <label for="minutes">직접 설정 <small>1–60분</small></label>
           <div class="time-input"><input id="minutes" type="number" min="1" max="60" step="1" value="55" required form="timer-form"><span>분</span></div>
         </div>
-        <button id="calm" class="secondary" type="button" aria-pressed="false"><img src="assets/controls/calm-mode.webp" alt="" width="26" height="26">잔잔한 모드</button>
         <button id="test" class="secondary" type="button"><img src="assets/controls/preview-bell.webp" alt="" width="26" height="26">5초 알람 테스트</button>
-        <details><summary>알람 사용 안내</summary><p>일반 Chrome 창을 모두 닫으면 알람이 취소됩니다. 항상 위 표시, 절전·잠금 중 즉시 알림은 보장되지 않습니다. 한국어 음성은 설치된 오프라인 음성을 사용합니다.</p></details>
       </section>
       <p id="error" role="alert" hidden></p>
     </div>

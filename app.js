@@ -20,7 +20,6 @@ let ready = false;
 let busy = false;
 let fetching = false;
 let revision = 0;
-let calm = false;
 let reliefUntil = 0;
 let tickId;
 let stopTarget;
@@ -71,6 +70,10 @@ function render() {
   $('normal').hidden = ringing;
   $('warning').hidden = !ringing;
   $('tools').hidden = ringing;
+  if (ringing) {
+    $('settings').hidden = true;
+    $('settings-toggle').setAttribute('aria-expanded', 'false');
+  }
   $('open-office').hidden = deskWindow || alarmWindow;
   $('timer-form').hidden = running;
   // A hidden form-associated required input can otherwise block a preset start.
@@ -79,10 +82,11 @@ function render() {
   $('cancel').hidden = !running;
   $('test').disabled = busy || running || !ready;
   for (const id of ['start', 'cancel', 'acknowledge', 'open-office']) $(id).disabled = busy || !ready;
-  $('calm').setAttribute('aria-pressed', String(calm));
   if (ringing && !wasRinging) {
     $('stop-dialog').close();
-    requestAnimationFrame(() => $('acknowledge').focus());
+    requestAnimationFrame(() => {
+      if (!document.hidden && state.phase === 'ringing') $('acknowledge').focus();
+    });
   }
   tick();
 }
@@ -92,7 +96,7 @@ function tick() {
   const now = Date.now();
   const running = state.phase === 'running';
   const ringing = state.phase === 'ringing';
-  const reduced = calm || motion.matches;
+  const reduced = motion.matches;
   document.body.classList.toggle('reduced', reduced);
   const stage = scene.update(state, now, { reduced, relief: now < reliefUntil });
   text('status', ringing ? '확인 필요' : stage === 'urgent' ? '30초 이내' : stage === 'alert' ? '2분 이내' : running ? '집중 중' : '준비');
@@ -144,7 +148,6 @@ function applyPreferences(preferences) {
     $('minutes').value = selectedMinutes;
     selectMinutes();
   }
-  if (typeof preferences.calmScene === 'boolean') calm = preferences.calmScene;
   render();
 }
 
@@ -180,11 +183,6 @@ $('settings-toggle').addEventListener('click', () => {
   }
   $('settings-toggle').setAttribute('aria-expanded', String(!$('settings').hidden));
 });
-$('calm').addEventListener('click', () => {
-  calm = !calm;
-  savePreference({ calmScene: calm });
-  render();
-});
 $('cancel').addEventListener('click', () => {
   stopTarget = state.startedAt;
   $('stop-dialog').returnValue = '';
@@ -201,8 +199,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
     revision++;
     updateState(changes.timer.newValue || { phase: 'idle' });
   }
-  if (area === 'local') {
-    applyPreferences({ selectedMinutes: changes.selectedMinutes?.newValue, calmScene: changes.calmScene?.newValue });
+  if (area === 'local' && changes.selectedMinutes) {
+    applyPreferences({ selectedMinutes: changes.selectedMinutes.newValue });
   }
 });
 
@@ -220,5 +218,5 @@ function syncVisibility() {
 document.addEventListener('visibilitychange', syncVisibility);
 motion.addEventListener('change', render);
 window.addEventListener('focus', refresh);
-chrome.storage.local.get(['selectedMinutes', 'calmScene']).then(applyPreferences).catch(error => showError(error.message));
+chrome.storage.local.get('selectedMinutes').then(applyPreferences).catch(error => showError(error.message));
 syncVisibility();
