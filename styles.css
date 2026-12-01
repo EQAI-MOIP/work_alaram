@@ -177,3 +177,6 @@ body[data-view=desk][data-phase=idle] #digits { font-size: clamp(40px, 5vw, 70px
   body:is([data-view=desk], [data-view=alarm]) .office { height: clamp(225px, 43vh, 400px); min-height: 225px; }
   #wall-time { font-size: clamp(36px, 11vw, 72px); }
 }
+
+body[data-view=popup]:has(#settings:not([hidden])) .office { height: 132px; min-height: 132px; }
+body[data-view=popup]:has(#settings:not([hidden]) details[open]) .office { display: none; }
