@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>근무확인 대소동 · QURI</title><link rel="stylesheet" href="styles.css"><script type="module" src="app.js"></script></head>
+<body>
+<main>
+  <header><span class="brand-mark" aria-hidden="true">◷</span><div class="brand-text"><p class="eyebrow">QURI · LIVING ALARM</p><h1>근무확인 대소동</h1></div><span id="status" class="pill" role="status">준비</span></header>
+  <div class="layout">
+    <section id="office" class="office" data-stage="idle" aria-label="움직이는 캐릭터 작업실">
+      <div class="room-window" aria-hidden="true"><div class="sun"></div><div class="cloud"></div><div class="hills"></div></div>
+      <div class="wall-art" aria-hidden="true">QURI OFFICE<b>오늘도 화이팅!</b></div>
+      <div class="plant" aria-hidden="true">🪴</div><div class="room-floor" aria-hidden="true"></div>
+      <div class="scene-top"><span id="scene-label">평화로운 사무실</span><span id="scene-count">6명 · 출근 준비</span></div>
+      <div id="cast" class="cast" aria-hidden="true"></div><div id="effects" class="effects" aria-hidden="true"></div>
+      <div id="scene-message" class="scene-message" role="status">오늘도 함께 열심히 일해요!</div>
+    </section>
+    <div class="controls">
+      <section id="normal">
+        <div class="clock-panel"><p id="clock-label">얼마 뒤에 확인할까요?</p><div id="digits" role="timer" aria-label="남은 시간">55:00</div><div class="progress" role="progressbar" aria-label="남은 시간 비율" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="progress-fill"></div></div><p id="deadline">설정한 시간이 지나면 반복 알람이 울립니다.</p></div>
+        <form id="timer-form">
+          <fieldset id="settings"><legend>알람 시간</legend><div class="presets">
+            <button type="button" data-minutes="55" class="selected" aria-pressed="true">55분</button>
+            <button type="button" data-minutes="58">58분</button>
+          </div><div class="manual"><label for="minutes">직접 설정 <small>1–60분</small></label><div class="time-input"><input id="minutes" type="number" min="1" max="60" step="1" value="55" required><span>분</span></div></div></fieldset>
+          <button id="start" class="primary" type="submit">▶ 카운트다운 시작</button>
+        </form>
+        <button id="cancel" class="secondary" hidden>진행 중인 알람 취소</button>
+      </section>
+      <section id="warning" hidden aria-labelledby="warning-title"><p class="eyebrow">TIME IS UP · QURI</p><div class="zero">00:00</div><h2 id="warning-title">얼릉!<br>근무 확인해요!</h2><p class="warning-description">근무를 확인한 후 아래 버튼을 눌러 주세요. 확인할 때까지 경고음과 음성이 반복됩니다.</p><button id="acknowledge" class="acknowledge">근무 확인 완료 · 알람 끄기</button><p class="hint">이 버튼은 실제 업무 시스템의 근무 확인을 대신하지 않습니다.</p></section>
+      <div class="utility-actions"><button id="test" class="secondary">5초 알람 테스트</button><button id="open-office" class="office-button" type="button">▣ 독립 작업실 창 열기</button></div>
+      <p class="hint">설정창만 닫아도 알람은 계속됩니다. 모든 일반 Chrome 창을 닫거나 브라우저를 종료하면 취소됩니다.</p>
+      <p id="error" role="alert" hidden></p>
+      <details id="guide"><summary>알람 사용 안내</summary><ul><li>남은 2분부터 캐릭터들이 움직이고, 30초 이내에는 더 분주해집니다. 소리는 설정 시간이 종료된 뒤에만 울립니다.</li><li>독립 작업실 창을 열어두면 다른 작업 중에도 확인할 수 있습니다. 항상 위에 표시되는 기능은 보장되지 않습니다.</li><li>Chrome 및 OS 알림을 허용하고 방해금지·집중 모드를 해제하세요. PC 절전·최대 절전 중 알람은 지연될 수 있습니다.</li><li>한국어 음성은 OS에 설치된 오프라인 TTS 음성만 사용합니다. 음성이 없으면 경고음은 계속 울립니다.</li><li>경고창만 닫으면 경고음은 계속됩니다. 확인하거나 Chrome을 종료하면 정지됩니다. 다음 실행에는 이전 알람이 복원되지 않습니다.</li></ul></details>
+    </div>
+  </div>
+  <footer><span>6명의 작은 동료와 함께 · v2.0.0</span><span>오프라인 · 외부 전송 없음</span></footer>
+</main>
+</body></html>
