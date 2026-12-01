@@ -207,10 +207,16 @@ async function handle(message) {
     }
     case 'cancel': {
       const state = await sync();
+      if (message.startedAt !== undefined && state.startedAt !== message.startedAt) return state;
       if (state.phase === 'ringing') throw new Error('종료된 알람은 근무 확인 버튼으로 꺼 주세요.');
       await reset(state); return IDLE;
     }
-    case 'acknowledge': await reset(await read()); return IDLE;
+    case 'acknowledge': {
+      const state = await read();
+      if (state.phase !== 'ringing' || (message.startedAt !== undefined && state.startedAt !== message.startedAt)) return state;
+      await reset(state);
+      return IDLE;
+    }
     case 'openAlarm': return await sync({ focus: true });
     case 'openOffice': return await openOffice();
     default: throw new Error('지원하지 않는 명령입니다.');
